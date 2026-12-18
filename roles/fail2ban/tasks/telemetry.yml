@@ -7,11 +7,17 @@
     - fail2ban_telemetry_directory is match('^/var/lib/[A-Za-z0-9_/-]+$')
     - fail2ban_telemetry_jails | reject('match', '^[A-Za-z0-9_.-]+$') | list | length == 0
 
+- name: Inspect existing shared textfile directory
+  ansible.builtin.stat:
+    path: '{{ fail2ban_telemetry_directory }}'
+  register: fail2ban_metrics_dir
+
 - name: Ensure the metrics directory exists
   ansible.builtin.file:
     path: '{{ fail2ban_telemetry_directory }}'
     state: directory
     mode: '0755'
+  when: not fail2ban_metrics_dir.stat.exists
 
 - name: Install local status collector and timer
   ansible.builtin.copy:
