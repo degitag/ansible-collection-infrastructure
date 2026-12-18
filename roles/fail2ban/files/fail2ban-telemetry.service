@@ -1,0 +1,16 @@
+[Unit]
+Description=Read Fail2ban statistics for local textfile collection
+After=fail2ban.service
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/default/fail2ban-telemetry
+ExecStart=/usr/local/sbin/fail2ban-telemetry ${DIRECTORY} $JAILS
+StateDirectory=fail2ban-telemetry
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+TimeoutStartSec=50
+StandardOutput=journal
+SyslogIdentifier=fail2ban-telemetry

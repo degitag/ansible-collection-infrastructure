@@ -15,7 +15,7 @@ Facts are collected at entry only when the required platform facts are missing.
 family, distribution and release variables from `vars/platform/` in that order.
 Public inputs belong in `defaults/main.yml`; platform internals belong in `vars/`.
 
- On Rocky/RHEL 9, the role enables the signed Fedora EPEL 9 repository through dnf_repos by default; set fail2ban_manage_epel: false to use an operator-provided package source. RHEL requires valid base/AppStream repositories and any applicable CodeReady Builder entitlement.
+ Use tasks_from telemetry on Debian 13 for a read-only minute timer. Set fail2ban_telemetry_jails to the expected jails. An empty list reports inventory without enabling enforcement. Point Alloy at fail2ban_telemetry_directory and read systemd journal events prefixed fail2ban_event. IPs appear only in validated events. Remove the timer, unit, reader, defaults, cursor and fail2ban.prom to retire. On Rocky/RHEL 9, the role enables the signed Fedora EPEL 9 repository through dnf_repos by default; set fail2ban_manage_epel: false to use an operator-provided package source. RHEL requires valid base/AppStream repositories and any applicable CodeReady Builder entitlement.
 
 ## Role Variables
 
@@ -54,6 +54,8 @@ fail2ban_jails:
   jail_options:
     backend: systemd
 fail2ban_manage_epel: true
+fail2ban_telemetry_directory: /var/lib/rcw/metrics
+fail2ban_telemetry_jails: []
 ```
 
 ## Example Playbook

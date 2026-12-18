@@ -1,0 +1,106 @@
+#!/usr/bin/python3
+"""Collect bounded jail statistics. Send only validated events to journald."""
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+NAME = re.compile(r'[a-zA-Z0-9_.-]{1,100}')
+EVENT = re.compile(r'^\d{4}-\d\d-\d\d [0-9:,]+ fail2ban\.(?:filter|actions)\s+\[\d+\]:\s+(?:INFO|NOTICE)\s+\[([\w.-]+)\] (Found|Ban|Unban|Restore Ban) (\S+)')
+FIELDS = {'Currently failed': 'failed_current', 'Total failed': 'failed_total',
+          'Currently banned': 'banned_current', 'Total banned': 'banned_total'}
+
+
+def write(path, data, mode):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        tmp.write(data.encode())
+        os.fchmod(tmp.fileno(), mode)
+    os.replace(tmp.name, path)
+
+
+def emit(line):
+    m = EVENT.match(line)
+    if m and NAME.fullmatch(m[1]):
+        try:
+            ip = ipaddress.ip_address(m[3])
+        except ValueError:
+            return
+        print('fail2ban_event jail={} action={} ip={}'.format(
+            m[1], m[2].replace(' ', '_'), ip), flush=True)
+
+
+def events(log, state):
+    old = json.loads(state.read_text()) if state.exists() else None
+    with log.open('rb') as current:
+        stat = os.fstat(current.fileno())
+        offset = stat.st_size if old is None else 0
+        if old and old[0] == stat.st_ino and old[1] <= stat.st_size:
+            offset = old[1]
+        elif old:
+            rotated = log.with_name(log.name + '.1')
+            if rotated.exists() and rotated.stat().st_ino == old[0]:
+                with rotated.open('rb') as prior:
+                    prior.seek(old[1])
+                    for line in prior:
+                        emit(line.decode(errors='replace'))
+        current.seek(offset)
+        for line in current:
+            if not line.endswith(b'\n'):
+                break
+            emit(line.decode(errors='replace'))
+            offset += len(line)
+        write(state, json.dumps([stat.st_ino, offset]), 0o600)
+
+
+def status(*args):
+    return subprocess.check_output(['fail2ban-client', 'status', *args], text=True,
+                                   timeout=4, stderr=subprocess.DEVNULL, env=dict(os.environ, LC_ALL='C'))
+
+
+def collect(expected):
+    installed = bool(shutil.which('fail2ban-client'))
+    out = ['fail2ban_installed %d' % installed, 'fail2ban_expected %d' % bool(expected)]
+    active = set()
+    ok = False
+    if installed:
+        try:
+            names = status().split('Jail list:', 1)[1]
+            active = {n.strip() for n in names.split(',') if NAME.fullmatch(n.strip())}
+            ok = True
+        except (IndexError, OSError, subprocess.SubprocessError):
+            pass
+    out.append('fail2ban_up %d' % ok)
+    for jail in sorted(active | expected):
+        if not NAME.fullmatch(jail):
+            raise ValueError('invalid jail')
+        label = '{jail="%s"}' % jail
+        out.append('fail2ban_jail_expected%s %d' % (label, jail in expected))
+        counters = {}
+        if jail in active:
+            try:
+                counters = dict(re.findall(r'(Currently failed|Total failed|Currently banned|Total banned):\s*(\d+)', status(jail)))
+            except (OSError, subprocess.SubprocessError):
+                pass
+        out.append('fail2ban_jail_up%s %d' % (label, len(counters) == 4))
+        for key, value in counters.items():
+            out.append('fail2ban_%s%s %s' % (FIELDS[key], label, value))
+    return out
+
+
+if __name__ == '__main__':
+    expected = set(sys.argv[2:])
+    out = collect(expected)
+    if expected:
+        try:
+            events(Path('/var/log/fail2ban.log'), Path('/var/lib/fail2ban-telemetry/cursor'))
+            out.append('fail2ban_events_readable 1')
+        except OSError:
+            out.append('fail2ban_events_readable 0')
+    out.append('fail2ban_collection_timestamp_seconds %d' % time.time())
+    write(Path(sys.argv[1]) / 'fail2ban.prom', '\n'.join(out) + '\n', 0o644)

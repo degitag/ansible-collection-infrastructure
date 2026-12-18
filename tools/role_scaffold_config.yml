@@ -145,7 +145,7 @@ role_notes:
   packages: Installs a conservative platform baseline plus group, host and playbook additions. Package removal and EPEL installation are opt-in. Override packages_defaults_install to replace the baseline; no role variables override inventory inputs.
   sssd: Requires an explicit directory domain. Domain joins additionally require operator credentials. Without a configured domain the role stops before modifying accounts, PAM, sudo or SSH.
   dante: 'Debian 13 is explicitly excluded because its stable repositories do not provide dante-server or dante-client. The preflight rejects Debian 13 before mutation. Ubuntu and EL9 use their packaged server and native validator. On Rocky/RHEL 9, the role enables the signed Fedora EPEL 9 repository through dnf_repos by default; set dante_manage_epel: false to use an operator-provided package source. RHEL requires valid base/AppStream repositories and any applicable CodeReady Builder entitlement.'
-  fail2ban: ' On Rocky/RHEL 9, the role enables the signed Fedora EPEL 9 repository through dnf_repos by default; set fail2ban_manage_epel: false to use an operator-provided package source. RHEL requires valid base/AppStream repositories and any applicable CodeReady Builder entitlement.'
+  fail2ban: ' Use tasks_from telemetry on Debian 13 for a read-only minute timer. Set fail2ban_telemetry_jails to the expected jails. An empty list reports inventory without enabling enforcement. Point Alloy at fail2ban_telemetry_directory and read systemd journal events prefixed fail2ban_event. IPs appear only in validated events. Remove the timer, unit, reader, defaults, cursor and fail2ban.prom to retire. On Rocky/RHEL 9, the role enables the signed Fedora EPEL 9 repository through dnf_repos by default; set fail2ban_manage_epel: false to use an operator-provided package source. RHEL requires valid base/AppStream repositories and any applicable CodeReady Builder entitlement.'
   borgbackup: ' On Rocky/RHEL 9, the role enables the signed Fedora EPEL 9 repository through dnf_repos by default; set borgbackup_manage_epel: false to use an operator-provided package source. RHEL requires valid base/AppStream repositories and any applicable CodeReady Builder entitlement. Local repository initialization and cron scheduling are opt-in. Encrypted repositories require an explicit passphrase; repository and script permissions restrict access to root. Archive timestamps are evaluated by Borg at backup time.'
   borgmatic: ' On Rocky/RHEL 9, the role enables the signed Fedora EPEL 9 repository through dnf_repos by default; set borgmatic_manage_epel: false to use an operator-provided package source. RHEL requires valid base/AppStream repositories and any applicable CodeReady Builder entitlement. The uv bootstrap installer is pinned by version and SHA256; update both values together.'
   motd: Renders one validated POSIX shell script for the native login integration. Optional address facts are displayed as unavailable. The deployment timestamp is read from file metadata at login, so a repeated Ansible run does not rewrite the message. Vendor messages are removed only when explicitly requested.
@@ -263,6 +263,12 @@ role_notes:
     leaves the current file in place. Global ownership never authorizes removal of
     unrelated package rules.
 role_argument_overrides:
+  fail2ban:
+    fail2ban_telemetry_jails:
+      type: list
+      elements: str
+      description:
+      - Expected jail names. An empty list enables inventory only for hosts without Fail2ban.
   packages:
     packages_defaults_install:
       type: list

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0 - 2026-12-18
+
+- Add optional Fail2ban textfile statistics and structured journal events without changing enforcement.
+
 ## 2.3.0 - 2026-12-18
 
 - Add an optional Debian security-only timer alongside daily updates without requesting additional reboots.
