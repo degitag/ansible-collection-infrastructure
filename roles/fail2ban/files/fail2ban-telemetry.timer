@@ -1,0 +1,8 @@
+[Unit]
+Description=Collect Fail2ban counters and events every minute
+[Timer]
+OnCalendar=*-*-* *:*:00
+RandomizedDelaySec=4
+AccuracySec=1s
+[Install]
+WantedBy=timers.target

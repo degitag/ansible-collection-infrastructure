@@ -1,7 +1,7 @@
 ---
 namespace: degitag
 name: infrastructure
-version: 2.3.0
+version: 2.4.0
 readme: README.md
 authors:
 - Dominik Lenhardt <dominik.lenhardt@onkeldom.de>

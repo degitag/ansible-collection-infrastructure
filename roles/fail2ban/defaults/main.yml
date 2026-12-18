@@ -43,3 +43,7 @@ fail2ban_jails:
 #      ignoreregex: ""
 #      journalmatch: "_SYSTEMD_UNIT=pvedaemon.service"
 fail2ban_manage_epel: true
+
+# Use tasks_from: telemetry independently of enforcement.
+fail2ban_telemetry_directory: /var/lib/rcw/metrics
+fail2ban_telemetry_jails: []
