@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule additional Debian security updates
+
+[Timer]
+OnCalendar={{ unattended_updates_security_calendar }}
+RandomizedDelaySec=10m
+Persistent=false
+
+[Install]
+WantedBy=timers.target

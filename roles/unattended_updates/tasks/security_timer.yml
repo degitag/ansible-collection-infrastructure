@@ -1,0 +1,46 @@
+---
+- name: Require Debian and a single calendar expression
+  ansible.builtin.assert:
+    that:
+    - ansible_facts.distribution == 'Debian'
+    - unattended_updates_security_calendar is match('^[a-zA-Z0-9*:,./~ +_-]+$')
+    - unattended_updates_security_calendar | trim | length > 0
+
+- name: Validate the security schedule before changing files
+  ansible.builtin.command:
+    argv:
+    - systemd-analyze
+    - calendar
+    - '{{ unattended_updates_security_calendar }}'
+  changed_when: false
+  check_mode: false
+
+- name: Install isolated security run configuration
+  ansible.builtin.copy:
+    src: '{{ item.src }}'
+    dest: '{{ item.dest }}'
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+  - {src: security-bootstrap.conf, dest: /etc/apt/security-bootstrap.conf}
+  - {src: security-only.conf, dest: /etc/apt/security-only.conf}
+  - {src: debian-security-upgrade.service, dest: /etc/systemd/system/debian-security-upgrade.service}
+  register: unattended_updates_security_files
+
+- name: Install additional security timer
+  ansible.builtin.template:
+    src: debian-security-upgrade.timer.j2
+    dest: /etc/systemd/system/debian-security-upgrade.timer
+    owner: root
+    group: root
+    mode: '0644'
+  register: unattended_updates_security_unit
+
+- name: Activate the additional timer without starting an upgrade
+  ansible.builtin.systemd_service:
+    name: debian-security-upgrade.timer
+    daemon_reload: '{{ unattended_updates_security_files.changed or unattended_updates_security_unit.changed }}'
+    enabled: true
+    state: "{{ 'restarted' if unattended_updates_security_unit.changed else 'started' }}"
+  when: not ansible_check_mode

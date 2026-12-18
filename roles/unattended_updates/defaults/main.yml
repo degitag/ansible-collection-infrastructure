@@ -149,3 +149,6 @@ unattended_updates_dl_limit: 0
 # Download and install upgrades only on AC power
 # (i.e. skip or gracefully stop updates on battery)
 unattended_updates_only_on_ac_power: false
+
+# Empty leaves the distribution timers alone. Use security_timer.yml for a scoped rollout.
+unattended_updates_security_calendar: ""

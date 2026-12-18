@@ -135,3 +135,8 @@ argument_specs:
         - Controls `unattended_updates_only_on_ac_power` for the `unattended_updates` role.
         required: false
         type: bool
+      unattended_updates_security_calendar:
+        description:
+        - Controls `unattended_updates_security_calendar` for the `unattended_updates` role.
+        required: false
+        type: str
