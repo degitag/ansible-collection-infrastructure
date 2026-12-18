@@ -14,7 +14,7 @@ Facts are collected at entry only when the required platform facts are missing.
 family, distribution and release variables from `vars/platform/` in that order.
 Public inputs belong in `defaults/main.yml`; platform internals belong in `vars/`.
 
-Run this role only on hosts assigned to its responsibility. Review the defaults and required inputs before rollout.
+On Debian, set unattended_updates_security_calendar to a systemd calendar such as *-*-* 14,22:00:00 for additional Debian Security runs. Keep the existing daily timer. Additional runs do not request reboots. Package scripts may restart services. An empty value leaves the timer unmanaged. To retire it, disable and stop debian-security-upgrade.timer before removing its units and the two security configuration files.
 
 ## Role Variables
 
@@ -48,6 +48,7 @@ unattended_updates_update_days:
 unattended_updates_dpkg_options: []
 unattended_updates_dl_limit: 0
 unattended_updates_only_on_ac_power: false
+unattended_updates_security_calendar: ''
 ```
 
 ## Example Playbook

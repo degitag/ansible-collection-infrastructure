@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.0 - 2026-12-18
+
+- Add an optional Debian security-only timer alongside daily updates without requesting additional reboots.
+
 ## 2.2.0 - 2026-11-03
 
 - Add `logging` for configurable journald limits and optional delegation of global logrotate policy.

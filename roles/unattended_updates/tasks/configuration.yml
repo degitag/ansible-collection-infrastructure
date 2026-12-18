@@ -39,3 +39,7 @@
   when: not ansible_facts.distribution == "Debian"
   become: true
   tags: unattended-updates
+
+- name: Manage additional Debian security runs
+  ansible.builtin.import_tasks: security_timer.yml
+  when: unattended_updates_security_calendar | length > 0
